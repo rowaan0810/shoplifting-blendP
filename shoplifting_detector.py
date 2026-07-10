@@ -26,6 +26,10 @@ class ShopliftingDetector:
         self.track_history: Dict[int, List[Tuple[int, int]]] = defaultdict(list)
         self.track_start_times: Dict[int, float] = {}
         self.suspicious_tracks: Dict[int, str] = {}
+        # Stats used by the /api/stats endpoint in app.py
+        self.total_detections = 0
+        self.suspicious_activities = 0
+        self.model_version = "yolov8n-v1"
 
     def calculate_bbox_center(self, bbox):
         x1, y1, x2, y2 = bbox
@@ -107,6 +111,32 @@ class ShopliftingDetector:
                 cv2.polylines(frame, [points], False, color, 2)
 
         return frame
+    def process_video(self, video_path):
+        cap = cv2.VideoCapture(video_path)
+        frame_count = 0
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                break
+            self.process_frame(frame)
+            frame_count += 1
+
+        cap.release()
+
+        self.total_detections += len(self.track_history)
+        self.suspicious_activities += len(self.suspicious_tracks)
+
+        return {
+            'frames_processed': frame_count,
+            'tracks_detected': len(self.track_history),
+            'suspicious_tracks': self.suspicious_tracks
+        }
+
+    def train(self, video_path, annotations_path):
+        return {
+            'status': 'not_implemented',
+            'message': 'Training pipeline is not yet implemented in this repo.'
+        }
 
     def run(self):
         while True:
